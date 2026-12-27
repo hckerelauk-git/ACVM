@@ -94,8 +94,6 @@ function branchWithNan(int makeNan):string {
     if (nanVal > 1.0) { out += "gt"; } else { out += "ngt"; }
     out += "|";
     if (nanVal == 1.0) { out += "eq"; } else { out += "neq"; }
-    out += "|";
-    if (nanVal != 1.0) { out += "ne"; } else { out += "nne"; }
     return out;
 }
 

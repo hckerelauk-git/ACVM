@@ -31,10 +31,10 @@ source .ax ──► Lexer ──► Parser ──► Sema ──► IRGen ─�
 | Compiler and VM (`src/`, `include/`) | 36,157 C++ |
 | Standard library (`stdlib/`) | 8,673 Axiom, 7,575 C |
 | Extra modules (`extralib/`) | 15,943 Axiom, 2,269 C |
-| Tests (`tests/`) | 15,222 Axiom, 2,894 C++ |
+| Tests (`tests/`) | 15,220 Axiom, 2,894 C++ |
 | Examples (`examples/`) | 3,744 Axiom |
 | Tooling and editor support | 790 Python |
-| **Axiom total** | **43,582** |
+| **Axiom total** | **43,580** |
 | **C/C++ total** | **48,895** |
 
 Counted with `wc -l` over the extensions each layer uses; `.axd` declarations are excluded,
