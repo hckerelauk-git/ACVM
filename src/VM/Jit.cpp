@@ -2650,7 +2650,7 @@ std::unique_ptr<jit::ExecutableBlock> compileFunction(const Module& module,
                     assembler.jcc(cc, target);
                     assembler.bind(skip);
                 } else {
-                    assembler.jcc(Cond::Parity, target);
+                    if (comparison != Comparison::Ne) { assembler.jcc(Cond::Parity, target); }
                     assembler.jcc(falseCcFor(comparison), target);
                 }
             } else {
