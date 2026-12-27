@@ -2643,17 +2643,7 @@ std::unique_ptr<jit::ExecutableBlock> compileFunction(const Module& module,
                 case Comparison::Gt: cc = Cond::Above; break;
                 default: cc = Cond::AboveEqual; break;
                 }
-                if (comparison == Comparison::Ne) {
-                    if (onTrue) {
-                        assembler.jcc(Cond::Parity, target);
-                        assembler.jcc(cc, target);
-                    } else {
-                        auto skip = assembler.newLabel();
-                        assembler.jcc(Cond::Parity, skip);
-                        assembler.jcc(cc, target);
-                        assembler.bind(skip);
-                    }
-                } else if (onTrue) {
+                if (onTrue) {
                     auto skip = assembler.newLabel();
                     assembler.jcc(Cond::Parity, skip);
                     assembler.jcc(cc, target);
