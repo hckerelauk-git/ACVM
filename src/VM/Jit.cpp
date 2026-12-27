@@ -611,6 +611,7 @@ struct BuiltinEffect {
     using Comparison = compareBranch::Comparison;
     switch (comparison) {
     case Comparison::Eq: return Cond::NotEqual;
+    case Comparison::Ne: return Cond::Equal;
     case Comparison::Lt: return Cond::AboveEqual;
     case Comparison::Le: return Cond::Above;
     case Comparison::Gt: return Cond::BelowEqual;
