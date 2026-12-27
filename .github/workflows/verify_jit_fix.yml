@@ -1,0 +1,55 @@
+name: Verify JIT Fix
+on:
+  push:
+    branches:
+      - fix/jit-float-comparisons
+      - verify-unpatched
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install llvm-mingw and build ACVM
+        shell: bash
+        run: |
+          set -e
+          curl -sL -o llvm-mingw.zip https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip
+          python -c "import zipfile,os; zipfile.ZipFile('llvm-mingw.zip').extractall(os.environ['RUNNER_TEMP'])"
+          echo "LLVM_MINGW=$RUNNER_TEMP/llvm-mingw-20261215-ucrt-x86_64" >> $GITHUB_ENV
+          export PATH="$RUNNER_TEMP/llvm-mingw-20261215-ucrt-x86_64/bin:$PATH"
+          cmake -S . -B build -G "Ninja" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release -DACVM_INSTALL_COMMAND=OFF -DACVM_BUILD_TESTS=ON
+          cmake --build build -j 4 --target acvm test_jit_assembler
+      - name: Run interpreter on new test (must succeed)
+        shell: bash
+        run: |
+          export PATH="$LLVM_MINGW/bin:$PATH"
+          ./build/bin/acvm run tests/jit_float_branch_check.ax -O2 > interpreter_output.txt
+          head -n 8 interpreter_output.txt
+      - name: Strict ctest on patched branch
+        if: github.ref_name == 'fix/jit-float-comparisons'
+        shell: bash
+        run: |
+          export PATH="$LLVM_MINGW/bin:$PATH"
+          ctest --test-dir build --output-on-failure -R "jit_float_branch_check_jitdiff|jit_check_jitdiff|jit_lowering_check_jitdiff|feature_check_jitdiff|jit_call_check_jitdiff|ternary_check_jitdiff"
+      - name: Assert unpatched JIT mismatches interpreter stdout
+        if: github.ref_name == 'verify-unpatched'
+        shell: bash
+        run: |
+          export PATH="$LLVM_MINGW/bin:$PATH"
+          set +e
+          ./build/bin/acvm run tests/jit_float_branch_check.ax -O2 --jit-c1 > jit_c1_output.txt 2> jit_c1_err.txt
+          jit_rc=$?
+          set -e
+          if [ "$jit_rc" -ne 0 ]; then
+            echo "JIT crashed with exit $jit_rc (also reproduces bug):"
+            head -n 5 jit_c1_err.txt
+            exit 0
+          fi
+          if diff -u interpreter_output.txt jit_c1_output.txt > diff_report.txt; then
+            echo "ERROR: unpatched JIT unexpectedly agreed!"
+            exit 1
+          fi
+          echo "CONFIRMED TRUE RED: interpreter and unpatched JIT both exit 0, stdout differs:"
+          head -n 24 diff_report.txt
